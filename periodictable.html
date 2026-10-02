@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Periodic table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-deep:#06080D;
+  --bg-panel:#0D131C;
+  --bg-panel-2:#121A26;
+  --line:#1D2734;
+  --ink:#EAF0F6;
+  --ink-dim:#8B96A8;
+  --ink-faint:#54606F;
+  --accent:#5FE1C9;
+
+  --c-ak:#FF6B6B;  
+  --c-ae:#FFB86B;  
+  --c-tm:#4ECDC4;  
+  --c-pt:#5B8DEF;  
+  --c-md:#A78BFA;  
+  --c-nm:#6EE7B7;  
+  --c-hg:#FBBF24;  
+  --c-ng:#22D3EE;  
+  --c-la:#F472B6;  
+  --c-ac:#E879F9;  
+
+  --font-display:'Space Grotesk', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+  --font-body:'Inter', sans-serif;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(ellipse 1200px 700px at 15% -10%, #0E2A28 0%, transparent 55%),
+    radial-gradient(ellipse 1000px 600px at 110% 10%, #1A1030 0%, transparent 50%),
+    var(--bg-deep);
+  color:var(--ink);
+  font-family:var(--font-body);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+::selection{background:var(--accent);color:#06080D;}
+
+.wrap{
+  max-width:1500px;
+  margin:0 auto;
+  padding:28px 20px 60px;
+}
+
+header{
+  display:flex;
+  flex-wrap:wrap;
+  gap:20px;
+  align-items:flex-end;
+  justify-content:space-between;
+  border-bottom:1px solid var(--line);
+  padding-bottom:22px;
+  margin-bottom:22px;
+}
+.title-block .eyebrow{
+  font-family:var(--font-mono);
+  font-size:12px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin:0 0 8px;
+}
+.title-block h1{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:clamp(32px,5vw,54px);
+  line-height:1;
+  margin:0;
+  letter-spacing:-0.01em;
+}
+.title-block h1 span{color:var(--ink-dim); font-weight:500;}
+.title-block p{
+  margin:10px 0 0;
+  color:var(--ink-dim);
+  font-size:14.5px;
+  max-width:46ch;
+  line-height:1.5;
+}
+
+.readout{
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  color:var(--ink-dim);
+  display:grid;
+  gap:4px;
+  text-align:right;
+  min-width:170px;
+}
+.readout b{color:var(--ink); font-weight:600;}
+
+.dial{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.dial button{
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  letter-spacing:.06em;
+  background:var(--bg-panel);
+  border:1px solid var(--line);
+  color:var(--ink-dim);
+  padding:10px 16px;
+  border-radius:999px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  transition:border-color .2s, color .2s, background .2s;
+}
+.dial button .dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--ink-faint);
+  transition:background .2s, box-shadow .2s;
+}
+.dial button:hover{color:var(--ink); border-color:#2C3A4B;}
+.dial button.active{
+  color:var(--bg-deep);
+  background:var(--accent);
+  border-color:var(--accent);
+}
+.dial button.active .dot{background:var(--bg-deep); box-shadow:0 0 0 3px rgba(95,225,201,.25);}
+
+.stage-outer{
+  position:relative;
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:18px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.02), transparent 40%),
+    var(--bg-panel);
+  overflow:hidden;
+}
+.stage-outer::before{
+  content:"";
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:36px 36px;
+  pointer-events:none;
+}
+.stage{
+  position:relative;
+  transform-origin:top left;
+}
+.tile{
+  position:absolute;
+  top:0; left:0;
+  width:76px; height:76px;
+  border-radius:10px;
+  background:var(--bg-panel-2);
+  border:1px solid var(--line);
+  cursor:pointer;
+  transition:
+    transform .85s cubic-bezier(.65,0,.18,1),
+    box-shadow .25s ease, border-color .25s ease, opacity .3s ease;
+  will-change:transform;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:6px 7px;
+  user-select:none;
+}
+.tile .num{
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  color:var(--ink-dim);
+}
+.tile .sym{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:20px;
+  line-height:1.05;
+  margin-top:1px;
+}
+.tile .mass{
+  font-family:var(--font-mono);
+  font-size:8px;
+  color:var(--ink-faint);
+  margin-top:2px;
+}
+.tile::after{
+  content:"";
+  position:absolute; left:0; right:0; bottom:0;
+  height:3px;
+  border-radius:0 0 10px 10px;
+  background:var(--tile-color, var(--ink-faint));
+  opacity:.85;
+}
+.tile:hover, .tile.selected{
+  border-color:var(--tile-color, var(--accent));
+  box-shadow:0 0 0 1px var(--tile-color, var(--accent)), 0 10px 24px -8px rgba(0,0,0,.6);
+  z-index:5;
+}
+.tile.dimmed{opacity:.14;}
+.tile.selected{z-index:6;}
+
+@media (max-width:640px){
+  .tile{width:60px;height:60px;padding:5px 6px;border-radius:8px;}
+  .tile .sym{font-size:16px;}
+  .tile .num{font-size:8px;}
+  .tile .mass{font-size:7px;}
+}
+
+.legend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  margin-top:18px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+}
+.legend button{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  background:none;
+  border:none;
+  color:var(--ink-dim);
+  font-family:var(--font-body);
+  font-size:12.5px;
+  cursor:pointer;
+  padding:4px 2px;
+  opacity:1;
+  transition:opacity .2s, color .2s;
+}
+.legend button.off{opacity:.35;}
+.legend button:hover{color:var(--ink);}
+.legend .sw{width:10px;height:10px;border-radius:3px;flex:none;}
+
+.panel{
+  position:fixed;
+  right:22px; bottom:22px;
+  width:300px;
+  max-width:calc(100vw - 32px);
+  background:var(--bg-panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:18px 20px 20px;
+  box-shadow:0 20px 50px -12px rgba(0,0,0,.6);
+  transform:translateY(140%);
+  transition:transform .45s cubic-bezier(.2,.8,.2,1);
+  z-index:50;
+}
+.panel.show{transform:translateY(0);}
+.panel .p-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+.panel .p-sym{
+  font-family:var(--font-display); font-weight:700;
+  font-size:40px; line-height:1;
+}
+.panel .p-num{
+  font-family:var(--font-mono); font-size:12px; color:var(--ink-dim);
+}
+.panel .p-cat{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:.05em;
+  padding:4px 9px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  color:var(--ink);
+  white-space:nowrap;
+}
+.panel .p-name{
+  font-family:var(--font-display);
+  font-size:19px; font-weight:600;
+  margin:12px 0 10px;
+}
+.panel .p-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px 14px;
+  font-family:var(--font-mono);
+  font-size:12px;
+  color:var(--ink-dim);
+}
+.panel .p-grid b{display:block; color:var(--ink); font-size:13.5px; font-weight:600; margin-top:1px;}
+.panel .p-close{
+  position:absolute; top:14px; right:16px;
+  background:none;border:none;color:var(--ink-faint);
+  font-family:var(--font-mono); font-size:18px; cursor:pointer; line-height:1;
+}
+.panel .p-close:hover{color:var(--ink);}
+
+@media (max-width:640px){
+  .panel{left:12px; right:12px; bottom:12px; width:auto;}
+}
+
+footer{
+  margin-top:26px;
+  color:var(--ink-faint);
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  text-align:center;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="title-block">
+      <p class="eyebrow">118 elements · eight states</p>
+      <h1>Elemental<span>.</span></h1>
+    </div>
+    <div class="readout">
+      <div>MODE&nbsp; <b id="ro-mode">TABLE</b></div>
+      <div>SHOWING&nbsp; <b id="ro-count">118</b> / 118</div>
+      <div>FOCUS&nbsp; <b id="ro-focus">—</b></div>
+    </div>
+  </header>
+
+  <div class="dial" id="dial">
+    <button data-mode="table" class="active"><span class="dot"></span>Table</button>
+    <button data-mode="spiral"><span class="dot"></span>Spiral</button>
+    <button data-mode="blocks"><span class="dot"></span>Blocks</button>
+    <button data-mode="orbits"><span class="dot"></span>Orbits</button>
+    <button data-mode="skyline"><span class="dot"></span>Skyline</button>
+    <button data-mode="wave"><span class="dot"></span>Wave</button>
+    <button data-mode="starburst"><span class="dot"></span>Starburst</button>
+    <button data-mode="clusters"><span class="dot"></span>Clusters</button>
+  </div>
+
+  <div class="stage-outer">
+    <div class="stage" id="stage"></div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+</div>
+
+<div class="panel" id="panel">
+  <button class="p-close" id="p-close">&times;</button>
+  <div class="p-top">
+    <div>
+      <div class="p-sym" id="p-sym">—</div>
+      <div class="p-num" id="p-num">Z = —</div>
+    </div>
+    <div class="p-cat" id="p-cat">—</div>
+  </div>
+  <div class="p-name" id="p-name">Select an element</div>
+  <div class="p-grid">
+    <div>MASS<b id="p-mass">—</b></div>
+    <div>PERIOD<b id="p-period">—</b></div>
+    <div>GROUP<b id="p-group">—</b></div>
+    <div>BLOCK<b id="p-block">—</b></div>
+  </div>
+</div>
+
+<script>
+const ELEMENTS = [{"num":1,"sym":"H","name":"Hydrogen","mass":1.008,"cat":"nm","period":1,"group":1,"series":null,"seriesIndex":null,"block":"s"},{"num":2,"sym":"He","name":"Helium","mass":4.003,"cat":"ng","period":1,"group":18,"series":null,"seriesIndex":null,"block":"s"},{"num":3,"sym":"Li","name":"Lithium","mass":6.94,"cat":"ak","period":2,"group":1,"series":null,"seriesIndex":null,"block":"s"},{"num":4,"sym":"Be","name":"Beryllium","mass":9.012,"cat":"ae","period":2,"group":2,"series":null,"seriesIndex":null,"block":"s"},{"num":5,"sym":"B","name":"Boron","mass":10.81,"cat":"md","period":2,"group":13,"series":null,"seriesIndex":null,"block":"p"},{"num":6,"sym":"C","name":"Carbon","mass":12.011,"cat":"nm","period":2,"group":14,"series":null,"seriesIndex":null,"block":"p"},{"num":7,"sym":"N","name":"Nitrogen","mass":14.007,"cat":"nm","period":2,"group":15,"series":null,"seriesIndex":null,"block":"p"},{"num":8,"sym":"O","name":"Oxygen","mass":15.999,"cat":"nm","period":2,"group":16,"series":null,"seriesIndex":null,"block":"p"},{"num":9,"sym":"F","name":"Fluorine","mass":18.998,"cat":"hg","period":2,"group":17,"series":null,"seriesIndex":null,"block":"p"},{"num":10,"sym":"Ne","name":"Neon","mass":20.18,"cat":"ng","period":2,"group":18,"series":null,"seriesIndex":null,"block":"p"},{"num":11,"sym":"Na","name":"Sodium","mass":22.99,"cat":"ak","period":3,"group":1,"series":null,"seriesIndex":null,"block":"s"},{"num":12,"sym":"Mg","name":"Magnesium","mass":24.305,"cat":"ae","period":3,"group":2,"series":null,"seriesIndex":null,"block":"s"},{"num":13,"sym":"Al","name":"Aluminium","mass":26.982,"cat":"pt","period":3,"group":13,"series":null,"seriesIndex":null,"block":"p"},{"num":14,"sym":"Si","name":"Silicon","mass":28.085,"cat":"md","period":3,"group":14,"series":null,"seriesIndex":null,"block":"p"},{"num":15,"sym":"P","name":"Phosphorus","mass":30.974,"cat":"nm","period":3,"group":15,"series":null,"seriesIndex":null,"block":"p"},{"num":16,"sym":"S","name":"Sulfur","mass":32.06,"cat":"nm","period":3,"group":16,"series":null,"seriesIndex":null,"block":"p"},{"num":17,"sym":"Cl","name":"Chlorine","mass":35.45,"cat":"hg","period":3,"group":17,"series":null,"seriesIndex":null,"block":"p"},{"num":18,"sym":"Ar","name":"Argon","mass":39.948,"cat":"ng","period":3,"group":18,"series":null,"seriesIndex":null,"block":"p"},{"num":19,"sym":"K","name":"Potassium","mass":39.098,"cat":"ak","period":4,"group":1,"series":null,"seriesIndex":null,"block":"s"},{"num":20,"sym":"Ca","name":"Calcium","mass":40.078,"cat":"ae","period":4,"group":2,"series":null,"seriesIndex":null,"block":"s"},{"num":21,"sym":"Sc","name":"Scandium","mass":44.956,"cat":"tm","period":4,"group":3,"series":null,"seriesIndex":null,"block":"d"},{"num":22,"sym":"Ti","name":"Titanium","mass":47.867,"cat":"tm","period":4,"group":4,"series":null,"seriesIndex":null,"block":"d"},{"num":23,"sym":"V","name":"Vanadium","mass":50.942,"cat":"tm","period":4,"group":5,"series":null,"seriesIndex":null,"block":"d"},{"num":24,"sym":"Cr","name":"Chromium","mass":51.996,"cat":"tm","period":4,"group":6,"series":null,"seriesIndex":null,"block":"d"},{"num":25,"sym":"Mn","name":"Manganese","mass":54.938,"cat":"tm","period":4,"group":7,"series":null,"seriesIndex":null,"block":"d"},{"num":26,"sym":"Fe","name":"Iron","mass":55.845,"cat":"tm","period":4,"group":8,"series":null,"seriesIndex":null,"block":"d"},{"num":27,"sym":"Co","name":"Cobalt","mass":58.933,"cat":"tm","period":4,"group":9,"series":null,"seriesIndex":null,"block":"d"},{"num":28,"sym":"Ni","name":"Nickel","mass":58.693,"cat":"tm","period":4,"group":10,"series":null,"seriesIndex":null,"block":"d"},{"num":29,"sym":"Cu","name":"Copper","mass":63.546,"cat":"tm","period":4,"group":11,"series":null,"seriesIndex":null,"block":"d"},{"num":30,"sym":"Zn","name":"Zinc","mass":65.38,"cat":"tm","period":4,"group":12,"series":null,"seriesIndex":null,"block":"d"},{"num":31,"sym":"Ga","name":"Gallium","mass":69.723,"cat":"pt","period":4,"group":13,"series":null,"seriesIndex":null,"block":"p"},{"num":32,"sym":"Ge","name":"Germanium","mass":72.63,"cat":"md","period":4,"group":14,"series":null,"seriesIndex":null,"block":"p"},{"num":33,"sym":"As","name":"Arsenic","mass":74.922,"cat":"md","period":4,"group":15,"series":null,"seriesIndex":null,"block":"p"},{"num":34,"sym":"Se","name":"Selenium","mass":78.971,"cat":"nm","period":4,"group":16,"series":null,"seriesIndex":null,"block":"p"},{"num":35,"sym":"Br","name":"Bromine","mass":79.904,"cat":"hg","period":4,"group":17,"series":null,"seriesIndex":null,"block":"p"},{"num":36,"sym":"Kr","name":"Krypton","mass":83.798,"cat":"ng","period":4,"group":18,"series":null,"seriesIndex":null,"block":"p"},{"num":37,"sym":"Rb","name":"Rubidium","mass":85.468,"cat":"ak","period":5,"group":1,"series":null,"seriesIndex":null,"block":"s"},{"num":38,"sym":"Sr","name":"Strontium","mass":87.62,"cat":"ae","period":5,"group":2,"series":null,"seriesIndex":null,"block":"s"},{"num":39,"sym":"Y","name":"Yttrium","mass":88.906,"cat":"tm","period":5,"group":3,"series":null,"seriesIndex":null,"block":"d"},{"num":40,"sym":"Zr","name":"Zirconium","mass":91.224,"cat":"tm","period":5,"group":4,"series":null,"seriesIndex":null,"block":"d"},{"num":41,"sym":"Nb","name":"Niobium","mass":92.906,"cat":"tm","period":5,"group":5,"series":null,"seriesIndex":null,"block":"d"},{"num":42,"sym":"Mo","name":"Molybdenum","mass":95.95,"cat":"tm","period":5,"group":6,"series":null,"seriesIndex":null,"block":"d"},{"num":43,"sym":"Tc","name":"Technetium","mass":98,"cat":"tm","period":5,"group":7,"series":null,"seriesIndex":null,"block":"d"},{"num":44,"sym":"Ru","name":"Ruthenium","mass":101.07,"cat":"tm","period":5,"group":8,"series":null,"seriesIndex":null,"block":"d"},{"num":45,"sym":"Rh","name":"Rhodium","mass":102.906,"cat":"tm","period":5,"group":9,"series":null,"seriesIndex":null,"block":"d"},{"num":46,"sym":"Pd","name":"Palladium","mass":106.42,"cat":"tm","period":5,"group":10,"series":null,"seriesIndex":null,"block":"d"},{"num":47,"sym":"Ag","name":"Silver","mass":107.868,"cat":"tm","period":5,"group":11,"series":null,"seriesIndex":null,"block":"d"},{"num":48,"sym":"Cd","name":"Cadmium","mass":112.414,"cat":"tm","period":5,"group":12,"series":null,"seriesIndex":null,"block":"d"},{"num":49,"sym":"In","name":"Indium","mass":114.818,"cat":"pt","period":5,"group":13,"series":null,"seriesIndex":null,"block":"p"},{"num":50,"sym":"Sn","name":"Tin","mass":118.71,"cat":"pt","period":5,"group":14,"series":null,"seriesIndex":null,"block":"p"},{"num":51,"sym":"Sb","name":"Antimony","mass":121.76,"cat":"md","period":5,"group":15,"series":null,"seriesIndex":null,"block":"p"},{"num":52,"sym":"Te","name":"Tellurium","mass":127.6,"cat":"md","period":5,"group":16,"series":null,"seriesIndex":null,"block":"p"},{"num":53,"sym":"I","name":"Iodine","mass":126.904,"cat":"hg","period":5,"group":17,"series":null,"seriesIndex":null,"block":"p"},{"num":54,"sym":"Xe","name":"Xenon","mass":131.293,"cat":"ng","period":5,"group":18,"series":null,"seriesIndex":null,"block":"p"},{"num":55,"sym":"Cs","name":"Caesium","mass":132.905,"cat":"ak","period":6,"group":1,"series":null,"seriesIndex":null,"block":"s"},{"num":56,"sym":"Ba","name":"Barium","mass":137.327,"cat":"ae","period":6,"group":2,"series":null,"seriesIndex":null,"block":"s"},{"num":57,"sym":"La","name":"Lanthanum","mass":138.905,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":0,"block":"f"},{"num":58,"sym":"Ce","name":"Cerium","mass":140.116,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":1,"block":"f"},{"num":59,"sym":"Pr","name":"Praseodymium","mass":140.908,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":2,"block":"f"},{"num":60,"sym":"Nd","name":"Neodymium","mass":144.242,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":3,"block":"f"},{"num":61,"sym":"Pm","name":"Promethium","mass":145,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":4,"block":"f"},{"num":62,"sym":"Sm","name":"Samarium","mass":150.36,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":5,"block":"f"},{"num":63,"sym":"Eu","name":"Europium","mass":151.964,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":6,"block":"f"},{"num":64,"sym":"Gd","name":"Gadolinium","mass":157.25,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":7,"block":"f"},{"num":65,"sym":"Tb","name":"Terbium","mass":158.925,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":8,"block":"f"},{"num":66,"sym":"Dy","name":"Dysprosium","mass":162.5,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":9,"block":"f"},{"num":67,"sym":"Ho","name":"Holmium","mass":164.93,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":10,"block":"f"},{"num":68,"sym":"Er","name":"Erbium","mass":167.259,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":11,"block":"f"},{"num":69,"sym":"Tm","name":"Thulium","mass":168.934,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":12,"block":"f"},{"num":70,"sym":"Yb","name":"Ytterbium","mass":173.045,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":13,"block":"f"},{"num":71,"sym":"Lu","name":"Lutetium","mass":174.967,"cat":"la","period":6,"group":null,"series":"la","seriesIndex":14,"block":"f"},{"num":72,"sym":"Hf","name":"Hafnium","mass":178.49,"cat":"tm","period":6,"group":4,"series":null,"seriesIndex":null,"block":"d"},{"num":73,"sym":"Ta","name":"Tantalum","mass":180.948,"cat":"tm","period":6,"group":5,"series":null,"seriesIndex":null,"block":"d"},{"num":74,"sym":"W","name":"Tungsten","mass":183.84,"cat":"tm","period":6,"group":6,"series":null,"seriesIndex":null,"block":"d"},{"num":75,"sym":"Re","name":"Rhenium","mass":186.207,"cat":"tm","period":6,"group":7,"series":null,"seriesIndex":null,"block":"d"},{"num":76,"sym":"Os","name":"Osmium","mass":190.23,"cat":"tm","period":6,"group":8,"series":null,"seriesIndex":null,"block":"d"},{"num":77,"sym":"Ir","name":"Iridium","mass":192.217,"cat":"tm","period":6,"group":9,"series":null,"seriesIndex":null,"block":"d"},{"num":78,"sym":"Pt","name":"Platinum","mass":195.084,"cat":"tm","period":6,"group":10,"series":null,"seriesIndex":null,"block":"d"},{"num":79,"sym":"Au","name":"Gold","mass":196.967,"cat":"tm","period":6,"group":11,"series":null,"seriesIndex":null,"block":"d"},{"num":80,"sym":"Hg","name":"Mercury","mass":200.592,"cat":"tm","period":6,"group":12,"series":null,"seriesIndex":null,"block":"d"},{"num":81,"sym":"Tl","name":"Thallium","mass":204.38,"cat":"pt","period":6,"group":13,"series":null,"seriesIndex":null,"block":"p"},{"num":82,"sym":"Pb","name":"Lead","mass":207.2,"cat":"pt","period":6,"group":14,"series":null,"seriesIndex":null,"block":"p"},{"num":83,"sym":"Bi","name":"Bismuth","mass":208.98,"cat":"pt","period":6,"group":15,"series":null,"seriesIndex":null,"block":"p"},{"num":84,"sym":"Po","name":"Polonium","mass":209,"cat":"md","period":6,"group":16,"series":null,"seriesIndex":null,"block":"p"},{"num":85,"sym":"At","name":"Astatine","mass":210,"cat":"hg","period":6,"group":17,"series":null,"seriesIndex":null,"block":"p"},{"num":86,"sym":"Rn","name":"Radon","mass":222,"cat":"ng","period":6,"group":18,"series":null,"seriesIndex":null,"block":"p"},{"num":87,"sym":"Fr","name":"Francium","mass":223,"cat":"ak","period":7,"group":1,"series":null,"seriesIndex":null,"block":"s"},{"num":88,"sym":"Ra","name":"Radium","mass":226,"cat":"ae","period":7,"group":2,"series":null,"seriesIndex":null,"block":"s"},{"num":89,"sym":"Ac","name":"Actinium","mass":227,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":0,"block":"f"},{"num":90,"sym":"Th","name":"Thorium","mass":232.038,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":1,"block":"f"},{"num":91,"sym":"Pa","name":"Protactinium","mass":231.036,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":2,"block":"f"},{"num":92,"sym":"U","name":"Uranium","mass":238.029,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":3,"block":"f"},{"num":93,"sym":"Np","name":"Neptunium","mass":237,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":4,"block":"f"},{"num":94,"sym":"Pu","name":"Plutonium","mass":244,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":5,"block":"f"},{"num":95,"sym":"Am","name":"Americium","mass":243,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":6,"block":"f"},{"num":96,"sym":"Cm","name":"Curium","mass":247,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":7,"block":"f"},{"num":97,"sym":"Bk","name":"Berkelium","mass":247,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":8,"block":"f"},{"num":98,"sym":"Cf","name":"Californium","mass":251,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":9,"block":"f"},{"num":99,"sym":"Es","name":"Einsteinium","mass":252,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":10,"block":"f"},{"num":100,"sym":"Fm","name":"Fermium","mass":257,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":11,"block":"f"},{"num":101,"sym":"Md","name":"Mendelevium","mass":258,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":12,"block":"f"},{"num":102,"sym":"No","name":"Nobelium","mass":259,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":13,"block":"f"},{"num":103,"sym":"Lr","name":"Lawrencium","mass":266,"cat":"ac","period":7,"group":null,"series":"ac","seriesIndex":14,"block":"f"},{"num":104,"sym":"Rf","name":"Rutherfordium","mass":267,"cat":"tm","period":7,"group":4,"series":null,"seriesIndex":null,"block":"d"},{"num":105,"sym":"Db","name":"Dubnium","mass":268,"cat":"tm","period":7,"group":5,"series":null,"seriesIndex":null,"block":"d"},{"num":106,"sym":"Sg","name":"Seaborgium","mass":269,"cat":"tm","period":7,"group":6,"series":null,"seriesIndex":null,"block":"d"},{"num":107,"sym":"Bh","name":"Bohrium","mass":270,"cat":"tm","period":7,"group":7,"series":null,"seriesIndex":null,"block":"d"},{"num":108,"sym":"Hs","name":"Hassium","mass":269,"cat":"tm","period":7,"group":8,"series":null,"seriesIndex":null,"block":"d"},{"num":109,"sym":"Mt","name":"Meitnerium","mass":278,"cat":"tm","period":7,"group":9,"series":null,"seriesIndex":null,"block":"d"},{"num":110,"sym":"Ds","name":"Darmstadtium","mass":281,"cat":"tm","period":7,"group":10,"series":null,"seriesIndex":null,"block":"d"},{"num":111,"sym":"Rg","name":"Roentgenium","mass":282,"cat":"tm","period":7,"group":11,"series":null,"seriesIndex":null,"block":"d"},{"num":112,"sym":"Cn","name":"Copernicium","mass":285,"cat":"tm","period":7,"group":12,"series":null,"seriesIndex":null,"block":"d"},{"num":113,"sym":"Nh","name":"Nihonium","mass":286,"cat":"pt","period":7,"group":13,"series":null,"seriesIndex":null,"block":"p"},{"num":114,"sym":"Fl","name":"Flerovium","mass":289,"cat":"pt","period":7,"group":14,"series":null,"seriesIndex":null,"block":"p"},{"num":115,"sym":"Mc","name":"Moscovium","mass":290,"cat":"pt","period":7,"group":15,"series":null,"seriesIndex":null,"block":"p"},{"num":116,"sym":"Lv","name":"Livermorium","mass":293,"cat":"pt","period":7,"group":16,"series":null,"seriesIndex":null,"block":"p"},{"num":117,"sym":"Ts","name":"Tennessine","mass":294,"cat":"hg","period":7,"group":17,"series":null,"seriesIndex":null,"block":"p"},{"num":118,"sym":"Og","name":"Oganesson","mass":294,"cat":"ng","period":7,"group":18,"series":null,"seriesIndex":null,"block":"p"}];
+
+const CAT_NAMES = {
+  ak:"Alkali metal", ae:"Alkaline earth", tm:"Transition metal", pt:"Post-transition metal",
+  md:"Metalloid", nm:"Reactive nonmetal", hg:"Halogen", ng:"Noble gas", la:"Lanthanide", ac:"Actinide"
+};
+const CAT_ORDER = ["ak","ae","tm","pt","md","nm","hg","ng","la","ac"];
+
+const CANVAS_W = 2000;
+const CANVAS_H = 1250;
+const TILE = 76;
+
+function centered(raw, spacing){
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  raw.forEach(p=>{
+    minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x+spacing);
+    minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y+spacing);
+  });
+  const w = maxX-minX, h = maxY-minY;
+  const offX = (CANVAS_W - w)/2 - minX;
+  const offY = (CANVAS_H - h)/2 - minY;
+  const out = new Map();
+  raw.forEach(p=> out.set(p.num, {x:p.x+offX, y:p.y+offY}));
+  return out;
+}
+
+function layoutTable(){
+  const S = 100;
+  const raw = ELEMENTS.map(e=>{
+    let col, row;
+    if(e.series){
+      col = 2 + e.seriesIndex;
+      row = e.series === "la" ? 8 : 9;
+    } else {
+      col = e.group - 1;
+      row = e.period - 1;
+    }
+    return {num:e.num, x:col*S, y:row*S};
+  });
+  return centered(raw, S);
+}
+
+function layoutSpiral(){
+  const golden = 137.508 * Math.PI/180;
+  const c = 47;
+  const raw = ELEMENTS
+    .slice().sort((a,b)=>a.num-b.num)
+    .map((e,i)=>{
+      const r = c*Math.sqrt(i+1);
+      const a = i*golden;
+      return {num:e.num, x:r*Math.cos(a), y:r*Math.sin(a)};
+    });
+  return centered(raw, TILE);
+}
+
+function layoutBlocks(){
+  const S = 84;
+  const GAP = 46;
+  const dims = { s:[2,7], p:[6,6], d:[10,4], f:[15,2] };
+  const topRowW = dims.s[0]*S + GAP + dims.p[0]*S;
+  const zones = {};
+  zones.s = {x0:0, y0:0};
+  zones.p = {x0: dims.s[0]*S + GAP, y0:0};
+  const rowAY = Math.max(dims.s[1], dims.p[1]) * S;
+  const dY = rowAY + GAP;
+  zones.d = {x0:(topRowW - dims.d[0]*S)/2, y0: dY};
+  const fY = dY + dims.d[1]*S + GAP;
+  zones.f = {x0:(topRowW - dims.f[0]*S)/2, y0: fY};
+
+  const raw = ELEMENTS.map(e=>{
+    let col,row,zone=e.block;
+    if(e.block==="s"){
+      col = (e.sym==="He" || e.group===2) ? 1 : 0;
+      row = e.period - 1;
+    } else if(e.block==="p"){
+      col = e.group - 13;
+      row = e.period - 2;
+    } else if(e.block==="d"){
+      col = e.group - 3;
+      row = e.period - 4;
+    } else {
+      col = e.seriesIndex;
+      row = e.series==="la" ? 0 : 1;
+    }
+    const z = zones[zone];
+    return {num:e.num, x:z.x0+col*S, y:z.y0+row*S};
+  });
+  return centered(raw, S);
+}
+
+function layoutOrbits(){
+  const byPeriod = {};
+  ELEMENTS.forEach(e=>{ (byPeriod[e.period] ??= []).push(e); });
+  const base = 70, step = 78;
+  const raw = [];
+  Object.keys(byPeriod).sort((a,b)=>a-b).forEach(p=>{
+    const arr = byPeriod[p].slice().sort((a,b)=>a.num-b.num);
+    const r = base + (p-1)*step;
+    const rot = (p-1) * 0.5;
+    arr.forEach((e,i)=>{
+      const a = rot + (i/arr.length) * Math.PI*2;
+      raw.push({num:e.num, x:r*Math.cos(a), y:r*Math.sin(a)});
+    });
+  });
+  return centered(raw, TILE);
+}
+
+function layoutSkyline(){
+  const perRow = 15;
+  const spacingX = 118;
+  const rowH = 150;
+  const maxJitter = 90;
+  const maxMass = Math.max(...ELEMENTS.map(e=>e.mass));
+  const raw = ELEMENTS.map((e,i)=>{
+    const row = Math.floor(i/perRow);
+    const col = i % perRow;
+    const massT = Math.sqrt(e.mass/maxMass);
+    return {num:e.num, x:col*spacingX, y: row*rowH - massT*maxJitter};
+  });
+  return centered(raw, TILE);
+}
+
+function layoutWave(){
+  const perRow = 20;
+  const spacingX = 92;
+  const rowH = 130;
+  const amp = 46;
+  const raw = ELEMENTS.map((e,i)=>{
+    const row = Math.floor(i/perRow);
+    let col = i % perRow;
+    if(row % 2 === 1) col = perRow-1-col;
+    const t = col/(perRow-1);
+    const y = row*rowH + Math.sin(t*Math.PI*2 + row*0.6) * amp;
+    return {num:e.num, x:col*spacingX, y};
+  });
+  return centered(raw, TILE);
+}
+
+function layoutStarburst(){
+  const spokeR = 60;
+  const centerGap = 30;
+  const raw = [];
+  ELEMENTS.forEach(e=>{
+    if(e.group){
+      const angle = (e.group-1)/18 * Math.PI*2 - Math.PI/2;
+      const r = centerGap + (e.period-1)*spokeR;
+      raw.push({num:e.num, x:r*Math.cos(angle), y:r*Math.sin(angle)});
+    }
+  });
+  ["la","ac"].forEach((series,si)=>{
+    const members = ELEMENTS.filter(e=>e.series===series);
+    const outerR = centerGap + 7*spokeR + 70 + si*70;
+    members.forEach(e=>{
+      const angle = (e.seriesIndex/(members.length-1)) * (Math.PI*0.9) + Math.PI*0.55;
+      raw.push({num:e.num, x:outerR*Math.cos(angle), y:outerR*Math.sin(angle)});
+    });
+  });
+  return centered(raw, TILE);
+}
+
+function layoutClusters(){
+  const clusterR = 330;
+  const spacing = 78;
+  const raw = [];
+  CAT_ORDER.forEach((cat, ci)=>{
+    const angle = (ci/CAT_ORDER.length) * Math.PI*2 - Math.PI/2;
+    const cx = clusterR*Math.cos(angle);
+    const cy = clusterR*Math.sin(angle);
+    const members = ELEMENTS.filter(e=>e.cat===cat);
+    const cols = Math.ceil(Math.sqrt(members.length));
+    const rows = Math.ceil(members.length/cols);
+    const w = (cols-1)*spacing, h = (rows-1)*spacing;
+    members.forEach((e,i)=>{
+      const col = i%cols, row = Math.floor(i/cols);
+      raw.push({num:e.num, x:cx-w/2+col*spacing, y:cy-h/2+row*spacing});
+    });
+  });
+  return centered(raw, TILE);
+}
+
+const LAYOUTS = {
+  table:layoutTable, spiral:layoutSpiral, blocks:layoutBlocks, orbits:layoutOrbits,
+  skyline:layoutSkyline, wave:layoutWave, starburst:layoutStarburst, clusters:layoutClusters
+};
+const computed = {};
+Object.keys(LAYOUTS).forEach(k=> computed[k] = LAYOUTS[k]());
+
+const stage = document.getElementById("stage");
+stage.style.width = CANVAS_W+"px";
+stage.style.height = CANVAS_H+"px";
+
+const elByNum = new Map(ELEMENTS.map(e=>[e.num,e]));
+const tileEls = new Map();
+
+ELEMENTS.forEach((e, idx)=>{
+  const el = document.createElement("div");
+  el.className = "tile";
+  el.style.setProperty("--tile-color", `var(--c-${e.cat})`);
+  el.innerHTML = `<div class="num">${e.num}</div><div class="sym">${e.sym}</div><div class="mass">${e.mass}</div>`;
+  el.addEventListener("click", ()=> selectElement(e.num));
+  el.addEventListener("mouseenter", ()=> focusReadout(e.num));
+  stage.appendChild(el);
+  tileEls.set(e.num, el);
+});
+
+function applyLayout(mode, animate){
+  const pos = computed[mode];
+  ELEMENTS.forEach((e, i)=>{
+    const t = tileEls.get(e.num);
+    const p = pos.get(e.num);
+    if(!animate){ t.style.transition = "none"; }
+    else { t.style.transition = ""; t.style.transitionDelay = (Math.min(i*2.2, 260))+"ms"; }
+    t.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    if(!animate){ requestAnimationFrame(()=>{ t.style.transition = ""; }); }
+  });
+}
+
+const outer = document.querySelector(".stage-outer");
+function fit(){
+  const w = outer.clientWidth;
+  const scale = w / CANVAS_W;
+  stage.style.transform = `scale(${scale})`;
+  outer.style.height = (CANVAS_H*scale) + "px";
+}
+window.addEventListener("resize", fit);
+
+let currentMode = "table";
+document.getElementById("dial").addEventListener("click", (ev)=>{
+  const btn = ev.target.closest("button[data-mode]");
+  if(!btn) return;
+  const mode = btn.dataset.mode;
+  if(mode === currentMode) return;
+  currentMode = mode;
+  document.querySelectorAll(".dial button").forEach(b=>b.classList.toggle("active", b===btn));
+  document.getElementById("ro-mode").textContent = mode.toUpperCase();
+  applyLayout(mode, true);
+});
+
+const legend = document.getElementById("legend");
+const activeCats = new Set(CAT_ORDER);
+CAT_ORDER.forEach(cat=>{
+  const b = document.createElement("button");
+  b.innerHTML = `<span class="sw" style="background:var(--c-${cat})"></span>${CAT_NAMES[cat]}`;
+  b.addEventListener("click", ()=>{
+    if(activeCats.has(cat)){ activeCats.delete(cat); b.classList.add("off"); }
+    else { activeCats.add(cat); b.classList.remove("off"); }
+    refreshFilter();
+  });
+  legend.appendChild(b);
+});
+function refreshFilter(){
+  let shown = 0;
+  ELEMENTS.forEach(e=>{
+    const on = activeCats.has(e.cat);
+    tileEls.get(e.num).classList.toggle("dimmed", !on);
+    if(on) shown++;
+  });
+  document.getElementById("ro-count").textContent = shown;
+}
+
+const panel = document.getElementById("panel");
+function selectElement(num){
+  const e = elByNum.get(num);
+  tileEls.forEach(t=>t.classList.remove("selected"));
+  tileEls.get(num).classList.add("selected");
+  document.getElementById("p-sym").textContent = e.sym;
+  document.getElementById("p-sym").style.color = `var(--c-${e.cat})`;
+  document.getElementById("p-num").textContent = "Z = " + e.num;
+  document.getElementById("p-cat").textContent = CAT_NAMES[e.cat];
+  document.getElementById("p-cat").style.borderColor = `var(--c-${e.cat})`;
+  document.getElementById("p-name").textContent = e.name;
+  document.getElementById("p-mass").innerHTML = `<b>${e.mass}</b>`;
+  document.getElementById("p-period").innerHTML = `<b>${e.period}</b>`;
+  document.getElementById("p-group").innerHTML = `<b>${e.group ?? "—"}</b>`;
+  document.getElementById("p-block").innerHTML = `<b>${e.block}</b>`;
+  panel.classList.add("show");
+  focusReadout(num);
+}
+document.getElementById("p-close").addEventListener("click", ()=> panel.classList.remove("show"));
+
+function focusReadout(num){
+  const e = elByNum.get(num);
+  document.getElementById("ro-focus").textContent = `${e.sym} · ${e.name}`;
+}
+
+fit();
+applyLayout("table", false);
+</script>
+</body>
+</html>
